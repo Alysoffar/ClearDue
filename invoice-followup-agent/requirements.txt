@@ -6,4 +6,5 @@ langchain
 langgraph
 langchain-google-genai
 langchain-groq
+chromadb
 pytest
