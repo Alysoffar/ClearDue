@@ -1,13 +1,164 @@
-<!-- 1-page demo dashboard: Invoice Table, Agent Trace, Sent Emails & Escalations -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Invoice &amp; Overdue Payment Follow-Up Agent</title>
+  <meta name="theme-color" content="#f6f7f5" />
+  <meta name="description" content="ClearDue invoice follow-up agent dashboard" />
+  <title>ClearDue — Receivables</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
 </head>
 <body>
-  <script src="app.js"></script>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="ClearDue home">
+        <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 16.4 13 22l12-13" /><path d="M16 3.5a12.5 12.5 0 1 0 12.5 12.5" /></svg></span>
+        <span class="brand-name">clear<span>due</span></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="#overview" data-nav="overview">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+          <span>Overview</span>
+        </a>
+        <a class="nav-link" href="#invoices" data-nav="invoices">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h7"/></svg>
+          <span>Invoices</span><span class="nav-count" id="nav-overdue-count">8</span>
+        </a>
+        <a class="nav-link" href="#outbox" data-nav="outbox">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v13H4z"/><path d="m4.5 7 7.5 6 7.5-6"/></svg>
+          <span>Sent outbox</span>
+        </a>
+        <a class="nav-link" href="#escalations" data-nav="escalations">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 21 20H3l9-16.5Z"/><path d="M12 9v4.5M12 17h.01"/></svg>
+          <span>Escalations</span><span class="nav-count alert-count" id="nav-escalation-count">2</span>
+        </a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="agent-status-card">
+          <div class="status-orb"><span></span></div>
+          <div><strong>Agent is ready</strong><small>Last scan · 9:41 AM</small></div>
+          <span class="status-dot"></span>
+        </div>
+        <a class="nav-link settings-link" href="#settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1.9-1.5 2.6-1.4-.5a7.8 7.8 0 0 1-1.4.8l-.3 1.5h-3l-.3-1.5a7.8 7.8 0 0 1-1.4-.8l-1.4.5-1.5-2.6 1.1-.9a7 7 0 0 1 0-1.7l-1.1-.9 1.5-2.6 1.4.5a7.8 7.8 0 0 1 1.4-.8l.3-1.5h3l.3 1.5a7.8 7.8 0 0 1 1.4.8l1.4-.5 1.5 2.6-1.1.9a7 7 0 0 1 0 1.6Z"/></svg>
+          <span>Settings</span>
+        </a>
+        <div class="profile">
+          <div class="avatar">JD</div>
+          <div class="profile-info"><strong>Jordan Davis</strong><small>Finance team</small></div>
+          <button class="icon-button profile-menu" aria-label="Account options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="overview">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menu-toggle" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><strong>Overview</strong></div>
+        <div class="topbar-actions">
+          <div class="live-pill"><span></span><span id="connection-label">Demo mode</span></div>
+          <button class="icon-button notification-button" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><i></i></button>
+          <div class="top-avatar">JD</div>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span>MONDAY, MAY 19, 2025</div>
+            <h1>Good morning, Jordan <span class="wave">✳</span></h1>
+            <p class="heading-subtitle">Here’s what’s happening with your receivables today.</p>
+          </div>
+          <div class="heading-actions">
+            <button class="button button-secondary" id="reset-button"><svg viewBox="0 0 24 24"><path d="M4 7v5h5M5.5 16a8 8 0 1 0 .2-8.5L4 12"/></svg><span>Reset demo</span></button>
+            <button class="button button-primary" id="scan-button"><svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M8 12h8M12 8v8"/></svg><span>Run agent scan</span></button>
+          </div>
+        </section>
+
+        <section class="metrics-grid" aria-label="Receivables summary">
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-label">Overdue invoices</span><span class="metric-icon icon-lilac"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v13H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h4"/></svg></span></div>
+            <div class="metric-value-row"><strong id="metric-overdue">8</strong><span class="metric-trend trend-warn">+2 <span>this week</span></span></div>
+            <div class="metric-foot"><span class="mini-bars bars-purple"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Needs attention</span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-label">Outstanding balance</span><span class="metric-icon icon-mint"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7.5c0-1.7-2.2-3-5-3s-5 1.3-5 3 2 2.5 5 3 5 1.3 5 3-2.2 3-5 3-5-1.3-5-3"/></svg></span></div>
+            <div class="metric-value-row"><strong id="metric-balance">$24,680</strong><span class="metric-trend trend-good">↓ 8.4% <span>vs last month</span></span></div>
+            <div class="metric-foot"><span class="progress-track"><i style="width:68%"></i></span><span>68% of monthly target</span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-label">Reminders sent</span><span class="metric-icon icon-peach"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4z"/><path d="m4.5 7 7.5 6 7.5-6"/></svg></span></div>
+            <div class="metric-value-row"><strong id="metric-reminders">12</strong><span class="metric-trend trend-good">↑ 4 <span>this week</span></span></div>
+            <div class="metric-foot"><div class="avatar-stack"><span>AM</span><span>LC</span><span>+2</span></div><span>Across 4 clients</span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-label">Needs review</span><span class="metric-icon icon-yellow"><svg viewBox="0 0 24 24"><path d="M12 3.5 21 20H3l9-16.5Z"/><path d="M12 9v4.5M12 17h.01"/></svg></span></div>
+            <div class="metric-value-row"><strong id="metric-escalations">2</strong><span class="metric-trend trend-neutral"><span>Human review</span></span></div>
+            <div class="metric-foot"><span class="review-priority"><i></i>1 high priority</span><span>Awaiting action</span></div>
+          </article>
+        </section>
+
+        <section class="content-grid">
+          <article class="panel invoice-panel" id="invoices">
+            <div class="panel-heading">
+              <div><div class="panel-title-row"><h2>Overdue invoices</h2><span class="count-badge" id="invoice-count">8</span></div><p>Invoices that need a follow-up</p></div>
+              <button class="text-button" id="view-all-invoices">View all <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            </div>
+            <div class="table-toolbar">
+              <label class="search-box"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="invoice-search" type="search" placeholder="Search invoices..." aria-label="Search invoices" /></label>
+              <div class="filter-wrap"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><select id="invoice-filter" aria-label="Filter invoices"><option value="all">All invoices</option><option value="overdue">Overdue</option><option value="reminded">Reminded</option><option value="review">Needs review</option></select><svg class="select-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>CLIENT</th><th>INVOICE</th><th>AMOUNT</th><th>OVERDUE</th><th>STATUS</th><th aria-label="More options"></th></tr></thead>
+                <tbody id="invoice-rows"></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="table-range">Showing 5 of 8 invoices</span><div class="pagination"><button aria-label="Previous page" disabled>‹</button><button class="page-number active-page">1</button><button class="page-number">2</button><button aria-label="Next page">›</button></div></div>
+          </article>
+
+          <aside class="right-column">
+            <article class="panel agent-panel">
+              <div class="panel-heading compact-heading">
+                <div class="agent-heading"><span class="agent-icon"><svg viewBox="0 0 24 24"><path d="M12 3v3M5.6 6.5 7.7 8M3 12h3M5.6 17.5l2.1-1.5M18.4 6.5 16.3 8M21 12h-3M18.4 17.5l-2.1-1.5M12 18v3"/><circle cx="12" cy="12" r="5.5"/><path d="M10 12h4M12 10v4"/></svg></span><div><h2>Agent activity</h2><p id="trace-status">Ready to scan</p></div></div>
+                <span class="live-indicator"><i></i>LIVE</span>
+              </div>
+              <div class="trace-list" id="trace-list" aria-live="polite">
+                <div class="trace-item"><span class="trace-step step-done"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><div><strong>Connected to finance database</strong><p>SQLite · finance.db</p></div><time>9:41</time></div>
+                <div class="trace-item"><span class="trace-step step-done"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><div><strong>Checked 12 open invoices</strong><p>8 past the 30-day threshold</p></div><time>9:41</time></div>
+                <div class="trace-item"><span class="trace-step step-warn"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg></span><div><strong>2 invoices flagged for review</strong><p>High value or repeat late payment</p></div><time>9:41</time></div>
+                <div class="trace-item trace-ready"><span class="trace-step step-idle"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/></svg></span><div><strong>Waiting for your next scan</strong><p>Agent actions require your approval</p></div></div>
+              </div>
+              <div class="trace-footer"><span><span class="trace-lock">⌑</span> Human-in-the-loop safeguards active</span><button class="icon-button" aria-label="More agent options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+            </article>
+
+            <article class="panel approvals-panel" id="escalations">
+              <div class="panel-heading compact-heading">
+                <div><div class="panel-title-row"><h2>Needs your review</h2><span class="count-badge warning-badge" id="review-count">2</span></div><p>Agent held these for safety</p></div>
+                <button class="icon-button" aria-label="Review options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+              </div>
+              <div class="review-list" id="review-list"></div>
+              <button class="review-all-button" id="review-all">Review all escalations <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            </article>
+          </aside>
+        </section>
+
+        <section class="panel outbox-panel" id="outbox">
+          <div class="panel-heading outbox-heading">
+            <div><div class="panel-title-row"><span class="outbox-title-icon"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4z"/><path d="m4.5 7 7.5 6 7.5-6"/></svg></span><h2>Sent outbox</h2><span class="count-badge" id="outbox-count">3</span></div><p>Recent reminders sent by your agent</p></div>
+            <button class="text-button" id="view-outbox">View outbox <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          </div>
+          <div class="outbox-list" id="outbox-list"></div>
+        </section>
+        <footer class="page-footer"><span>ClearDue <span class="footer-dot">·</span> Receivables workspace</span><span>Agent actions are logged for your review <span class="footer-shield">◈</span></span></footer>
+      </div>
+    </main>
+  </div>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>
