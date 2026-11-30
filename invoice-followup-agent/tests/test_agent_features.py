@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+import pytest
+
+import agent.tool_contracts as tool_contracts
 from agent import (
     FinancialPolicyConfig,
     list_pending_approvals,
@@ -15,6 +18,7 @@ from agent.guardrails import (
     evaluate_ar_email_guardrail,
     evaluate_reply_guardrail,
 )
+from agent.llm import has_live_llm_config
 from agent.memory import PromiseMemoryStore, reset_promise_store
 from agent.tool_contracts import (
     get_expected_receivables_forecast,
@@ -22,6 +26,20 @@ from agent.tool_contracts import (
     update_responsibility_urgency,
 )
 from agent.trace_logger import TraceLogger
+
+
+@pytest.fixture(autouse=True)
+def use_mock_tool_store(monkeypatch):
+    monkeypatch.setattr(tool_contracts, "_backend_tools", None)
+
+
+def test_placeholder_api_key_does_not_enable_live_llm(monkeypatch):
+    policy = FinancialPolicyConfig(llm_provider="gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "your_gemini_api_key_here")
+    assert has_live_llm_config(policy) is False
+
+    monkeypatch.setenv("GEMINI_API_KEY", "configured-test-key")
+    assert has_live_llm_config(policy) is True
 
 
 def _base_state(balance: float = 3500.0) -> dict:

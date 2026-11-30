@@ -41,7 +41,10 @@ def _dispatch(name: str, fallback: Callable[..., Any], **kwargs: Any) -> Any:
 @tool("get_overdue_invoices", args_schema=GetOverdueInvoicesInput)
 def get_overdue_invoices(min_days: int = 30) -> dict[str, Any]:
     """Fetch all overdue invoices where days_overdue >= min_days."""
-    return _dispatch("get_overdue_invoices", mock_store.mock_get_overdue_invoices, min_days=min_days)
+    result = _dispatch("get_overdue_invoices", mock_store.mock_get_overdue_invoices, min_days=min_days)
+    if isinstance(result, list):
+        return {"count": len(result), "invoices": result}
+    return result
 
 
 @tool("get_client_history", args_schema=GetClientHistoryInput)

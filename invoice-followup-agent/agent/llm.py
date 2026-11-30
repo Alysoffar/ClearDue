@@ -15,7 +15,8 @@ from agent.tool_contracts import ALL_TOOLS
 def has_live_llm_config(policy: FinancialPolicyConfig = DEFAULT_POLICY) -> bool:
     """Return True if the configured LLM_PROVIDER has an API key set."""
     key_name = "GROQ_API_KEY" if policy.llm_provider == "groq" else "GEMINI_API_KEY"
-    return bool(os.getenv(key_name))
+    api_key = os.getenv(key_name, "").strip()
+    return bool(api_key and not api_key.lower().startswith("your_"))
 
 
 def build_llm(policy: FinancialPolicyConfig = DEFAULT_POLICY) -> Any:

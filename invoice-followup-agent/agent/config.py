@@ -23,7 +23,7 @@ class FinancialPolicyConfig(BaseModel):
     min_reserve_balance: float = Field(default=500.0, ge=0.0)
     hitl_firm_notice_threshold: float = Field(default=2000.0, ge=0.0)
     llm_provider: str = Field(default="gemini")
-    gemini_model: str = Field(default="gemini-2.5-flash")
+    gemini_model: str = Field(default="gemini-3.8-flash")
     groq_model: str = Field(default="openai/gpt-oss-120b")
     chroma_persist_dir: str = Field(default="data/chroma_db")
 
@@ -37,7 +37,7 @@ class FinancialPolicyConfig(BaseModel):
             min_reserve_balance=float(os.getenv("MIN_RESERVE_BALANCE", "500.0")),
             hitl_firm_notice_threshold=float(os.getenv("HITL_FIRM_NOTICE_THRESHOLD", "2000.0")),
             llm_provider=os.getenv("LLM_PROVIDER", "gemini").strip().lower(),
-            gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+            gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
             groq_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
             chroma_persist_dir=os.getenv("CHROMA_PERSIST_DIR", "data/chroma_db"),
         )

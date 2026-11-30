@@ -11,7 +11,7 @@ An AI agent system for automating overdue invoice follow-ups using Python, FastA
 | **Demo UI / Testing** | `frontend/`, `tests/` | 1-page demo dashboard, unit tests for tools, and agent accuracy/latency evaluation script. |
 | **Architecture / Docs** | `docs/` | Problem/KPI brief, PEAS table, environment classification, edge cases, and diagrams. |
 
-## Setup Commands
+## Run the Full App
 
 1. **Create and activate a virtual environment:**
    ```bash
@@ -29,21 +29,20 @@ An AI agent system for automating overdue invoice follow-ups using Python, FastA
 
 3. **Configure environment variables:**
    ```bash
-   cp .env.example .env
+   Copy-Item .env.example .env  # Windows PowerShell
+   # cp .env.example .env       # macOS/Linux
    # Add your GEMINI_API_KEY and/or GROQ_API_KEY in .env
    ```
 
-4. **Seed the SQLite database:**
+4. **Start the API, database, agent, and dashboard together:**
    ```bash
-   python -m backend.seed_db
+   python -m backend.main
    ```
+   Open [http://127.0.0.1:8000](http://127.0.0.1:8000). FastAPI serves the dashboard and API from one process. On first startup, an empty database is initialized and seeded with demo invoices; existing data is preserved.
 
-5. **Run the FastAPI server:**
-   ```bash
-   uvicorn backend.main:app --reload
-   ```
+   With a valid provider API key, **Run agent scan** executes the AI agent against the SQLite AR data. Without a key, it runs the built-in offline AR rules workflow. The dashboard always displays backend data; it does not simulate scans when the API is unavailable.
 
-6. **Run unit tests:**
+5. **Run tests:**
    ```bash
-   pytest
+   python -m pytest
    ```

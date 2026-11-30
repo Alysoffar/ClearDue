@@ -1,4 +1,5 @@
 from datetime import date
+import os
 from pathlib import Path
 from typing import Any
 
@@ -7,6 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from agent.config import DEFAULT_POLICY
+from agent.llm import has_live_llm_config
 from backend.database import get_connection, init_db
 from backend.seed_db import seed_database
 from backend.tools import (
@@ -22,7 +25,7 @@ FRONTEND_DIR = PROJECT_ROOT / "frontend"
 
 app = FastAPI(title="ClearDue — Invoice & Payment Priority Agent API")
 
-# Allow frontend requests from Live Server or direct file:// testing
+# Allow a separately served local frontend to call the API.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -35,6 +38,10 @@ app.add_middleware(
 @app.on_event("startup")
 def startup_event() -> None:
     init_db()
+    with get_connection() as conn:
+        has_clients = conn.execute("SELECT EXISTS(SELECT 1 FROM clients)").fetchone()[0]
+    if not has_clients:
+        seed_database()
 
 
 def _days_overdue(due_date_str: str) -> int:
@@ -43,8 +50,7 @@ def _days_overdue(due_date_str: str) -> int:
 
 def _run_fallback_workflow() -> list[dict[str, str]]:
     """
-    Runs the exact ClearDue workflow using the real SQLite tools
-    while agent/agent.py is still under development.
+    Run the offline AR workflow with the same SQLite tools as the AI agent.
     """
     trace: list[dict[str, str]] = []
     trace.append({
@@ -221,6 +227,7 @@ def get_dashboard_state() -> dict[str, Any]:
             FROM escalations e
             JOIN clients c ON e.client_id = c.client_id
             JOIN invoices i ON e.invoice_id = i.invoice_id
+            WHERE e.resolved = 0
             ORDER BY e.timestamp DESC
             """
         ).fetchall()
@@ -228,7 +235,11 @@ def get_dashboard_state() -> dict[str, Any]:
     invoices = []
     for r in inv_rows:
         item = dict(r)
-        item["days_overdue"] = _days_overdue(item["due_date"]) if item["status"] != "PAID" else 0
+        item["days_overdue"] = (
+            _days_overdue(item["due_date"])
+            if item["status"] not in ("PAID", "RESOLVED")
+            else 0
+        )
         item["flexible_terms"] = bool(item["flexible_terms"])
         item["disputed"] = bool(item["disputed"])
         item["extension_requested"] = bool(item["extension_requested"])
@@ -249,16 +260,18 @@ def get_dashboard_state() -> dict[str, Any]:
 
 @app.post("/run-agent")
 def run_agent_endpoint() -> dict[str, Any]:
-    """Run the LLM agent (or fallback workflow if agent/agent.py isn't implemented yet)."""
-    try:
-        from agent.agent import run_agent  # type: ignore
-        trace = run_agent()
-        mode = "llm_agent"
-    except Exception:
-        trace = _run_fallback_workflow()
-        mode = "fallback_tools_runner"
+    """Run database-backed AR follow-up using the configured agent or safe offline workflow."""
+    if has_live_llm_config(DEFAULT_POLICY):
+        from agent.agent import run_agent
 
-    return {"status": "ok", "mode": mode, "trace": trace}
+        result = run_agent(mode="ar_only")
+        trace = result["trace"]
+        mode = "llm_agent"
+    else:
+        trace = _run_fallback_workflow()
+        mode = "offline_rules"
+
+    return {"status": "ok", "mode": mode, "trace": trace, "dashboard": get_dashboard_state()}
 
 
 @app.post("/reset-db")
@@ -295,3 +308,13 @@ if FRONTEND_DIR.exists():
         if index_file.exists():
             return FileResponse(str(index_file))
         return {"message": "ClearDue API is running. Visit /docs to test endpoints."}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "backend.main:app",
+        host=os.getenv("HOST", "127.0.0.1"),
+        port=int(os.getenv("PORT", "8000")),
+    )

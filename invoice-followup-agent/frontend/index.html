@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#f6f7f5" />
   <meta name="description" content="ClearDue invoice follow-up agent dashboard" />
   <title>ClearDue — Receivables</title>
+  <link rel="icon" href="data:," />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/app.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -61,7 +62,7 @@
         <button class="icon-button mobile-menu" id="menu-toggle" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
         <div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><strong>Overview</strong></div>
         <div class="topbar-actions">
-          <div class="live-pill"><span></span><span id="connection-label">Demo mode</span></div>
+          <div class="live-pill"><span></span><span id="connection-label">Connecting…</span></div>
           <button class="icon-button notification-button" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><i></i></button>
           <div class="top-avatar">JD</div>
         </div>
@@ -119,7 +120,7 @@
                 <tbody id="invoice-rows"></tbody>
               </table>
             </div>
-            <div class="table-footer"><span id="table-range">Showing 5 of 8 invoices</span><div class="pagination"><button aria-label="Previous page" disabled>‹</button><button class="page-number active-page">1</button><button class="page-number">2</button><button aria-label="Next page">›</button></div></div>
+            <div class="table-footer"><span id="table-range">Showing invoices</span><div class="pagination" id="pagination"></div></div>
           </article>
 
           <aside class="right-column">
@@ -128,12 +129,7 @@
                 <div class="agent-heading"><span class="agent-icon"><svg viewBox="0 0 24 24"><path d="M12 3v3M5.6 6.5 7.7 8M3 12h3M5.6 17.5l2.1-1.5M18.4 6.5 16.3 8M21 12h-3M18.4 17.5l-2.1-1.5M12 18v3"/><circle cx="12" cy="12" r="5.5"/><path d="M10 12h4M12 10v4"/></svg></span><div><h2>Agent activity</h2><p id="trace-status">Ready to scan</p></div></div>
                 <span class="live-indicator"><i></i>LIVE</span>
               </div>
-              <div class="trace-list" id="trace-list" aria-live="polite">
-                <div class="trace-item"><span class="trace-step step-done"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><div><strong>Connected to finance database</strong><p>SQLite · finance.db</p></div><time>9:41</time></div>
-                <div class="trace-item"><span class="trace-step step-done"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><div><strong>Checked 12 open invoices</strong><p>8 past the 30-day threshold</p></div><time>9:41</time></div>
-                <div class="trace-item"><span class="trace-step step-warn"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg></span><div><strong>2 invoices flagged for review</strong><p>High value or repeat late payment</p></div><time>9:41</time></div>
-                <div class="trace-item trace-ready"><span class="trace-step step-idle"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/></svg></span><div><strong>Waiting for your next scan</strong><p>Agent actions require your approval</p></div></div>
-              </div>
+              <div class="trace-list" id="trace-list" aria-live="polite"><div class="empty-state">Connecting to the finance database…</div></div>
               <div class="trace-footer"><span><span class="trace-lock">⌑</span> Human-in-the-loop safeguards active</span><button class="icon-button" aria-label="More agent options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
             </article>
 

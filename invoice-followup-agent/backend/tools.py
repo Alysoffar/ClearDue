@@ -40,7 +40,7 @@ class SendReminderInput(BaseModel):
 
 class EscalationInput(BaseModel):
     invoice_id: str = Field(..., min_length=1)
-    risk_level: Literal["MEDIUM", "HIGH"] = Field(default="HIGH")
+    risk_level: Literal["MEDIUM", "HIGH", "CRITICAL"] = Field(default="HIGH")
     reason: str = Field(..., min_length=5, description="Why human accounting review is required.")
 
 
@@ -60,6 +60,17 @@ def _contacted_recently(last_contacted: str | None, cooldown_days: int = 7) -> b
         return (datetime.now() - last_dt).days < cooldown_days
     except ValueError:
         return False
+
+
+def _days_since_contact(last_contacted: str | None) -> int | None:
+    if not last_contacted:
+        return None
+    try:
+        last_dt = datetime.fromisoformat(last_contacted)
+        now = datetime.now(last_dt.tzinfo) if last_dt.tzinfo else datetime.now()
+        return max(0, (now - last_dt).days)
+    except ValueError:
+        return None
 
 
 # ----------------------------
@@ -103,6 +114,7 @@ def get_overdue_invoices(min_days: int = 30) -> list[dict[str, Any]]:
         item["flexible_terms"] = bool(item["flexible_terms"])
         item["disputed"] = bool(item["disputed"])
         item["extension_requested"] = bool(item["extension_requested"])
+        item["last_contacted_days_ago"] = _days_since_contact(item["last_contacted"])
         if item["days_overdue"] >= params.min_days:
             results.append(item)
 
@@ -263,13 +275,13 @@ def request_payment_extension(
 
 def send_reminder_email(
     invoice_id: str,
-    tone: Literal["POLITE", "FIRM"],
+    tone: str,
     message_body: str,
 ) -> dict[str, Any]:
     """Log/send a polite or firm follow-up email and update invoice status."""
     params = SendReminderInput(
         invoice_id=invoice_id,
-        tone=tone,
+        tone=tone.upper(),
         message_body=message_body,
     )
 
@@ -286,6 +298,8 @@ def send_reminder_email(
 
         if not inv:
             return {"success": False, "error": f"Invoice {params.invoice_id} not found."}
+        if inv["status"] in ("PAID", "RESOLVED", "ESCALATED"):
+            return {"success": False, "error": f"Cannot send a reminder for an invoice with status {inv['status']}."}
         if inv["disputed"]:
             return {"success": False, "error": "Guardrail: Disputed invoices must be escalated, not emailed."}
         if _contacted_recently(inv["last_contacted"], cooldown_days=7):

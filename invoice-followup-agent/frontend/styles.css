@@ -195,6 +195,8 @@ tbody tr:hover { background: #fbfcfb; }
 .review-copy strong { color: #4e5b52; font-size: 9px; font-weight: 700; }
 .review-copy small { margin-top: 4px; color: #9ca69f; font-size: 8px; }
 .review-amount { color: #566259; font-size: 9px; font-weight: 700; }
+.resolve-escalation { padding: 5px 7px; border: 1px solid #e6ede7; border-radius: 5px; background: #fff; color: #578066; cursor: pointer; font-size: 8px; font-weight: 700; }
+.resolve-escalation:disabled { cursor: wait; opacity: .6; }
 .review-all-button { display: flex; width: 100%; min-height: 37px; align-items: center; justify-content: center; gap: 7px; border: 0; border-top: 1px solid #f0f2f0; background: #fff; color: #578066; cursor: pointer; font-size: 9px; font-weight: 700; }
 .review-all-button:hover { background: #fbfcfb; }
 .outbox-panel { margin-top: 15px; }

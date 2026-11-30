@@ -1,38 +1,14 @@
 (() => {
   "use strict";
 
-  const demoInvoices = [
-    { invoice_id: "INV-2025-084", client_name: "Acme Studio", client_email: "accounts@acmestudio.co", client_id: "acme", amount: 1200, days_overdue: 35, status: "OVERDUE", reliability_score: 94, initials: "AS", color: "#eaf1e9", history: "Usually pays on time" },
-    { invoice_id: "INV-2025-079", client_name: "Northstar Labs", client_email: "finance@northstarlabs.io", client_id: "northstar", amount: 2500, days_overdue: 40, status: "REMINDER_1_SENT", reliability_score: 62, initials: "NL", color: "#eef0f8", history: "3 late payments this year" },
-    { invoice_id: "INV-2025-071", client_name: "Pine & Co.", client_email: "billing@pineandco.com", client_id: "pine", amount: 4850, days_overdue: 52, status: "OVERDUE", reliability_score: 78, initials: "PC", color: "#f5eee8", history: "One previous reminder" },
-    { invoice_id: "INV-2025-068", client_name: "Vertex Digital", client_email: "ap@vertexdigital.com", client_id: "vertex", amount: 8500, days_overdue: 65, status: "ESCALATED", reliability_score: 70, initials: "VD", color: "#f2eaf0", history: "High-value invoice" },
-    { invoice_id: "INV-2025-063", client_name: "Juniper Works", client_email: "payables@juniperworks.co", client_id: "juniper", amount: 760, days_overdue: 32, status: "OVERDUE", reliability_score: 91, initials: "JW", color: "#eaf0f3", history: "Reliable payment history" },
-    { invoice_id: "INV-2025-059", client_name: "Morrow Goods", client_email: "accounts@morrowgoods.com", client_id: "morrow", amount: 3950, days_overdue: 48, status: "REMINDER_1_SENT", reliability_score: 66, initials: "MG", color: "#f2eee5", history: "Often pays after reminders" },
-    { invoice_id: "INV-2025-052", client_name: "Fieldwork Design", client_email: "finance@fieldwork.design", client_id: "fieldwork", amount: 1320, days_overdue: 37, status: "OVERDUE", reliability_score: 88, initials: "FD", color: "#edf0e7", history: "Usually pays on time" },
-    { invoice_id: "INV-2025-047", client_name: "Atlas Supply", client_email: "ar@atlassupply.com", client_id: "atlas", amount: 1600, days_overdue: 61, status: "ESCALATED", reliability_score: 54, initials: "AT", color: "#f5eae7", history: "Payment dispute reported" }
-  ];
-
-  const demoOutbox = [
-    { client_name: "Northstar Labs", invoice_id: "INV-2025-079", tone: "Firm reminder", sent_at: "Today, 9:41 AM", initials: "NL" },
-    { client_name: "Morrow Goods", invoice_id: "INV-2025-059", tone: "Polite reminder", sent_at: "Today, 9:40 AM", initials: "MG" },
-    { client_name: "Pine & Co.", invoice_id: "INV-2025-071", tone: "Polite reminder", sent_at: "Yesterday, 2:16 PM", initials: "PC" }
-  ];
-
-  const demoEscalations = [
-    { invoice_id: "INV-2025-084", client_name: "Acme Studio", amount: 1200, days_overdue: 35, risk_level: "MEDIUM", reason: "Reminder ready for your approval" },
-    { invoice_id: "INV-2025-068", client_name: "Vertex Digital", amount: 8500, days_overdue: 65, risk_level: "HIGH", reason: "High-value invoice · exceeds $5,000 limit" }
-  ];
-
-  function clone(value) {
-    return JSON.parse(JSON.stringify(value));
-  }
-
-  let invoices = clone(demoInvoices);
-  let outbox = clone(demoOutbox);
-  let escalations = clone(demoEscalations);
-  let reminderTotal = 12;
+  let invoices = [];
+  let outbox = [];
+  let escalations = [];
+  let reminderTotal = 0;
   let connected = false;
   let scanning = false;
+  let currentPage = 1;
+  const pageSize = 5;
 
   const byId = (id) => document.getElementById(id);
   const apiBase = new URLSearchParams(location.search).get("api") || "";
@@ -51,7 +27,7 @@
   function invoiceStatus(invoice) {
     const raw = String(invoice.status || "OVERDUE").toUpperCase();
     if (raw.includes("ESCALAT") || raw.includes("REVIEW") || raw.includes("DISPUT")) return { label: "Needs review", className: "badge-review" };
-    if (raw.includes("PAID") || raw.includes("CLOSED")) return { label: "Paid", className: "badge-paid" };
+    if (raw.includes("PAID") || raw.includes("CLOSED") || raw.includes("RESOLVED")) return { label: "Paid", className: "badge-paid" };
     if (raw.includes("REMINDER") || Number(invoice.reminder_count) > 0) return { label: "Reminded", className: "badge-reminded" };
     return { label: "Overdue", className: "badge-overdue" };
   }
@@ -63,7 +39,7 @@
       const state = invoiceStatus(invoice);
       const matchesQuery = !query || [invoice.client_name, invoice.client_email, invoice.invoice_id].some((value) => String(value || "").toLowerCase().includes(query));
       const matchesFilter = filter === "all" ||
-        (filter === "overdue" && state.label === "Overdue") ||
+        (filter === "overdue" && Number(invoice.days_overdue) > 0 && !["PAID", "RESOLVED"].includes(String(invoice.status).toUpperCase())) ||
         (filter === "reminded" && state.label === "Reminded") ||
         (filter === "review" && state.label === "Needs review");
       return matchesQuery && matchesFilter;
@@ -73,10 +49,13 @@
   function renderInvoices() {
     const rows = visibleInvoices();
     const body = byId("invoice-rows");
+    const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+    currentPage = Math.min(currentPage, pageCount);
+    const pageRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
     if (!rows.length) {
       body.innerHTML = '<tr><td colspan="6"><div class="empty-state">No invoices match your search.</div></td></tr>';
     } else {
-      body.innerHTML = rows.slice(0, 5).map((invoice) => {
+      body.innerHTML = pageRows.map((invoice) => {
         const status = invoiceStatus(invoice);
         const days = Number(invoice.days_overdue ?? invoice.overdue_days ?? 0);
         const clientName = invoice.client_name || invoice.client || "Unknown client";
@@ -94,9 +73,19 @@
       }).join("");
     }
     byId("invoice-count").textContent = String(invoices.length);
-    byId("nav-overdue-count").textContent = String(invoices.filter((invoice) => invoiceStatus(invoice).label === "Overdue").length);
-    byId("table-range").textContent = rows.length ? `Showing ${Math.min(rows.length, 5)} of ${rows.length} invoices` : "Showing 0 invoices";
-    body.querySelectorAll(".row-menu").forEach((button) => button.addEventListener("click", () => toast(`${button.dataset.invoice} · invoice actions are available in the connected backend.`)));
+    byId("nav-overdue-count").textContent = String(invoices.filter((invoice) =>
+      Number(invoice.days_overdue) > 0 && !["PAID", "RESOLVED"].includes(String(invoice.status).toUpperCase())
+    ).length);
+    const firstRow = rows.length ? (currentPage - 1) * pageSize + 1 : 0;
+    const lastRow = Math.min(currentPage * pageSize, rows.length);
+    byId("table-range").textContent = rows.length ? `Showing ${firstRow}-${lastRow} of ${rows.length} invoices` : "Showing 0 invoices";
+    byId("pagination").innerHTML = `
+      <button aria-label="Previous page" data-page="${currentPage - 1}" ${currentPage === 1 ? "disabled" : ""}>‹</button>
+      ${Array.from({ length: pageCount }, (_, index) => {
+        const page = index + 1;
+        return `<button class="page-number ${page === currentPage ? "active-page" : ""}" aria-label="Page ${page}" aria-current="${page === currentPage ? "page" : "false"}" data-page="${page}">${page}</button>`;
+      }).join("")}
+      <button aria-label="Next page" data-page="${currentPage + 1}" ${currentPage === pageCount ? "disabled" : ""}>›</button>`;
   }
 
   function renderReviews() {
@@ -104,10 +93,13 @@
     if (!escalations.length) {
       list.innerHTML = '<div class="empty-state">You’re all caught up. No invoices need review.</div>';
     } else {
-      list.innerHTML = escalations.slice(0, 3).map((item) => {
+      list.innerHTML = escalations.map((item) => {
         const high = String(item.risk_level || item.priority || "").toUpperCase() === "HIGH" || Number(item.amount) > 5000 || Number(item.days_overdue) >= 60;
         const reason = item.reason || item.description || (high ? "High risk · human review required" : "Agent is holding for approval");
-        return `<div class="review-item"><span class="review-alert ${high ? "urgent" : ""}"><svg viewBox="0 0 24 24"><path d="M12 3.5 21 20H3l9-16.5Z"/><path d="M12 9v4.5M12 17h.01"/></svg></span><span class="review-copy"><strong>${escapeHtml(item.client_name || item.client || "Invoice")} · ${escapeHtml(item.invoice_id || item.id || "")}</strong><small>${escapeHtml(reason)}</small></span><span class="review-amount">${money(item.amount)}</span></div>`;
+        const resolveButton = item.esc_id
+          ? `<button class="resolve-escalation" type="button" data-escalation="${escapeHtml(item.esc_id)}">Resolve</button>`
+          : "";
+        return `<div class="review-item"><span class="review-alert ${high ? "urgent" : ""}"><svg viewBox="0 0 24 24"><path d="M12 3.5 21 20H3l9-16.5Z"/><path d="M12 9v4.5M12 17h.01"/></svg></span><span class="review-copy"><strong>${escapeHtml(item.client_name || item.client || "Invoice")} · ${escapeHtml(item.invoice_id || item.id || "")}</strong><small>${escapeHtml(reason)}</small></span><span class="review-amount">${money(item.amount)}</span>${resolveButton}</div>`;
       }).join("");
     }
     byId("review-count").textContent = String(escalations.length);
@@ -133,8 +125,10 @@
   }
 
   function renderMetrics() {
-    const overdue = invoices.filter((invoice) => !["PAID", "CLOSED"].includes(String(invoice.status || "").toUpperCase())).length;
-    const balance = invoices.filter((invoice) => !["PAID", "CLOSED"].includes(String(invoice.status || "").toUpperCase())).reduce((sum, invoice) => sum + (Number(invoice.amount) || 0), 0);
+    const overdue = invoices.filter((invoice) =>
+      Number(invoice.days_overdue) > 0 && !["PAID", "CLOSED", "RESOLVED"].includes(String(invoice.status || "").toUpperCase())
+    ).length;
+    const balance = invoices.filter((invoice) => !["PAID", "CLOSED", "RESOLVED"].includes(String(invoice.status || "").toUpperCase())).reduce((sum, invoice) => sum + (Number(invoice.amount) || 0), 0);
     byId("metric-overdue").textContent = String(overdue);
     byId("metric-balance").textContent = money(balance);
   }
@@ -184,11 +178,11 @@
     }));
   }
 
-  async function request(path, options = {}) {
+  async function request(path, { timeoutMs = 30000, ...options } = {}) {
     const response = await fetch(endpoint(path), {
       ...options,
       headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-      signal: AbortSignal.timeout(4500)
+      signal: AbortSignal.timeout(timeoutMs)
     });
     if (!response.ok) throw new Error(`Request failed (${response.status})`);
     const text = await response.text();
@@ -202,12 +196,16 @@
       normalizeState(state);
       connected = true;
       byId("connection-label").textContent = "Connected";
-      byId("trace-status").textContent = "Connected to finance database";
+      if (!scanning) {
+        byId("trace-status").textContent = "Connected to finance database";
+        byId("trace-list").innerHTML = '<div class="empty-state">Connected to finance database · SQLite</div>';
+      }
       render();
       if (Array.isArray(state.trace)) renderTrace(state.trace);
     } catch {
       connected = false;
-      byId("connection-label").textContent = "Demo mode";
+      byId("connection-label").textContent = "API unavailable";
+      byId("trace-status").textContent = "Could not connect to the backend";
     }
   }
 
@@ -232,48 +230,11 @@
     }
   }
 
-  function demoScan() {
-    const newlySent = invoices.filter((invoice) => invoiceStatus(invoice).label === "Overdue" && Number(invoice.days_overdue) >= 31 && Number(invoice.days_overdue) <= 45 && Number(invoice.amount) <= 5000).slice(0, 2);
-    newlySent.forEach((invoice) => {
-      invoice.status = "REMINDER_1_SENT";
-      invoice.reminder_count = (Number(invoice.reminder_count) || 0) + 1;
-      outbox.unshift({
-        client_name: invoice.client_name,
-        invoice_id: invoice.invoice_id,
-        tone: "Polite reminder",
-        sent_at: "Just now",
-        initials: invoice.initials
-      });
-    });
-    invoices.forEach((invoice) => {
-      const needsReview = Number(invoice.days_overdue) >= 60 || Number(invoice.amount) > 5000 || String(invoice.status).toUpperCase().includes("DISPUT");
-      if (needsReview && !escalations.some((item) => item.invoice_id === invoice.invoice_id)) {
-        escalations.push({ invoice_id: invoice.invoice_id, client_name: invoice.client_name, amount: invoice.amount, days_overdue: invoice.days_overdue, risk_level: "HIGH", reason: "Held for human review · safety threshold reached" });
-      }
-    });
-    reminderTotal += newlySent.length;
-    const steps = [
-      { phase: "OBSERVATION", output: `Checked ${invoices.length} open invoices · ${invoices.length} past the 30-day threshold` },
-      ...newlySent.map((invoice) => ({ phase: "TOOL_CALL", tool_name: "send_reminder_email", output: `Polite reminder prepared for ${invoice.client_name} (${invoice.invoice_id})` })),
-      { phase: "GUARDRAIL", output: `${escalations.length} invoice(s) held for human review; no autonomous email sent to high-risk accounts` },
-      { phase: "FINAL_ACTION", output: "Scan complete · reminder actions logged in demo outbox" }
-    ];
-    renderTrace(steps);
-    render();
-    byId("trace-status").textContent = "Scan complete · demo";
-    toast(newlySent.length ? `${newlySent.length} demo reminders added to the outbox. High-risk invoices remain held for review.` : "Scan complete. High-risk invoices remain held for human review.");
-  }
-
   async function runScan() {
     if (scanning) return;
     setScanning(true);
     try {
-      if (!connected) {
-        await new Promise((resolve) => window.setTimeout(resolve, 750));
-        demoScan();
-        return;
-      }
-      const result = await request("run-agent", { method: "POST", body: JSON.stringify({}) });
+      const result = await request("run-agent", { method: "POST", body: JSON.stringify({}), timeoutMs: 120000 });
       const trace = result.trace || result.steps || result.reasoning_trace;
       if (result.dashboard || result.invoices || result.data) normalizeState(result);
       if (Array.isArray(trace)) renderTrace(trace);
@@ -282,14 +243,16 @@
         byId("trace-status").textContent = "Scan complete";
         toast("Agent scan completed.");
       } else {
-        toast("Agent scan completed. Review the trace and held invoices.");
+        toast(result.mode === "offline_rules"
+          ? "Offline rules scan completed. Add a provider API key to enable the AI agent."
+          : "AI agent scan completed. Review the trace and held invoices.");
       }
       await loadDashboard();
     } catch (error) {
       connected = false;
-      byId("connection-label").textContent = "Demo mode";
-      toast(`Could not reach the agent API (${error.message}). Showing a simulated scan.`, true);
-      demoScan();
+      byId("connection-label").textContent = "API unavailable";
+      byId("trace-status").textContent = "Agent scan failed";
+      toast(`Agent scan failed: ${error.message}`, true);
     } finally {
       setScanning(false);
     }
@@ -298,30 +261,61 @@
   async function resetDemo() {
     if (scanning) return;
     try {
-      if (connected) await request("reset-db", { method: "POST", body: JSON.stringify({}) });
-      invoices = clone(demoInvoices);
-      outbox = clone(demoOutbox);
-      escalations = clone(demoEscalations);
-      reminderTotal = 12;
-      byId("trace-status").textContent = connected ? "Demo data restored" : "Ready to scan";
+      await request("reset-db", { method: "POST", body: JSON.stringify({}) });
+      await loadDashboard();
+      if (!connected) throw new Error("Backend connection was lost after resetting the database.");
+      byId("trace-status").textContent = "Demo data restored";
       byId("trace-list").innerHTML = `
-        <div class="trace-item"><span class="trace-step step-done"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><div><strong>Connected to finance database</strong><p>${connected ? "SQLite · finance.db" : "Demo data · sample invoices"}</p></div><time>now</time></div>
+        <div class="trace-item"><span class="trace-step step-done"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><div><strong>Connected to finance database</strong><p>SQLite · finance.db</p></div><time>now</time></div>
         <div class="trace-item"><span class="trace-step step-idle"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/></svg></span><div><strong>Waiting for your next scan</strong><p>Agent actions require your approval</p></div></div>`;
       render();
-      toast(connected ? "Database reset and sample invoices restored." : "Demo dashboard restored to its starting state.");
+      toast("Database reset and sample invoices restored.");
     } catch (error) {
       toast(`Could not reset the backend database: ${error.message}`, true);
+    }
+  }
+
+  async function resolveEscalation(button) {
+    button.disabled = true;
+    try {
+      await request(`escalations/${encodeURIComponent(button.dataset.escalation)}/resolve`, {
+        method: "POST",
+        body: JSON.stringify({})
+      });
+      await loadDashboard();
+      if (!connected) throw new Error("Could not reload the dashboard after resolving the escalation.");
+      toast("Escalation resolved.");
+    } catch (error) {
+      button.disabled = false;
+      toast(`Could not resolve escalation: ${error.message}`, true);
     }
   }
 
   function bindEvents() {
     byId("scan-button").addEventListener("click", runScan);
     byId("reset-button").addEventListener("click", resetDemo);
-    byId("invoice-search").addEventListener("input", renderInvoices);
-    byId("invoice-filter").addEventListener("change", renderInvoices);
+    byId("invoice-search").addEventListener("input", () => {
+      currentPage = 1;
+      renderInvoices();
+    });
+    byId("invoice-filter").addEventListener("change", () => {
+      currentPage = 1;
+      renderInvoices();
+    });
+    byId("pagination").addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-page]");
+      if (!button || button.disabled) return;
+      currentPage = Number(button.dataset.page);
+      renderInvoices();
+    });
+    byId("review-list").addEventListener("click", (event) => {
+      const button = event.target.closest(".resolve-escalation");
+      if (button) resolveEscalation(button);
+    });
     byId("view-all-invoices").addEventListener("click", () => {
       byId("invoice-filter").value = "all";
       byId("invoice-search").value = "";
+      currentPage = 1;
       renderInvoices();
       byId("invoices").scrollIntoView({ behavior: "smooth", block: "start" });
     });
