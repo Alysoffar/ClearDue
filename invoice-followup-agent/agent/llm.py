@@ -9,7 +9,32 @@ from langchain_core.messages import AIMessage
 
 from agent.config import DEFAULT_POLICY, FinancialPolicyConfig
 from agent.state import AgentMode
-from agent.tool_contracts import ALL_TOOLS
+from agent.tool_contracts import ALL_TOOLS, TOOL_MAP
+
+_MODE_TOOL_NAMES: dict[AgentMode, tuple[str, ...]] = {
+    "ar_only": (
+        "get_overdue_invoices",
+        "get_client_history",
+        "send_reminder_email",
+        "flag_for_accounting",
+        "recall_client_promises",
+    ),
+    "inbox_allocation_only": (
+        "get_incoming_financial_emails",
+        "get_financial_responsibilities",
+        "allocate_funds",
+        "reply_to_financial_email",
+        "get_expected_receivables_forecast",
+        "update_responsibility_urgency",
+        "flag_for_accounting",
+    ),
+}
+
+
+def _tools_for_mode(mode: AgentMode) -> list[Any]:
+    if mode == "full":
+        return ALL_TOOLS
+    return [TOOL_MAP[name] for name in _MODE_TOOL_NAMES[mode]]
 
 
 def has_live_llm_config(policy: FinancialPolicyConfig = DEFAULT_POLICY) -> bool:
@@ -19,8 +44,8 @@ def has_live_llm_config(policy: FinancialPolicyConfig = DEFAULT_POLICY) -> bool:
     return bool(api_key and not api_key.lower().startswith("your_"))
 
 
-def build_llm(policy: FinancialPolicyConfig = DEFAULT_POLICY) -> Any:
-    """Initialize Gemini or Groq chat model bound with all 12 agent tools."""
+def build_llm(policy: FinancialPolicyConfig = DEFAULT_POLICY, mode: AgentMode = "full") -> Any:
+    """Initialize Gemini or Groq chat model bound with tools for the requested workflow."""
     if policy.llm_provider == "groq":
         from langchain_groq import ChatGroq
 
@@ -35,7 +60,7 @@ def build_llm(policy: FinancialPolicyConfig = DEFAULT_POLICY) -> Any:
         if not api_key:
             raise ValueError("GEMINI_API_KEY is not set in the environment.")
         llm = ChatGoogleGenerativeAI(model=policy.gemini_model, google_api_key=api_key, temperature=0)
-    return llm.bind_tools(ALL_TOOLS)
+    return llm.bind_tools(_tools_for_mode(mode))
 
 
 class DeterministicSmokeLLM:

@@ -25,7 +25,7 @@ def run_agent(
     if use_mock_llm is None:
         use_mock_llm = not has_live_llm_config(active_policy)
 
-    llm = DeterministicSmokeLLM(mode=mode) if use_mock_llm else build_llm(active_policy)
+    llm = DeterministicSmokeLLM(mode=mode) if use_mock_llm else build_llm(active_policy, mode)
     app = build_agent_graph(llm=llm, trace_logger=trace_logger, policy=active_policy)
 
     initial_state: AgentState = {
